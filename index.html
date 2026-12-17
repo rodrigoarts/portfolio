@@ -1451,4 +1451,39 @@ document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click"
 })();
 </script>
 
+
+<!-- Parallax com o mouse (teste) -->
+<style>
+.hero [data-depth] { translate: var(--px, 0px) var(--py, 0px); will-change: translate; }
+/* a flutuação das formas passa a usar --dy, para somar com o parallax */
+@property --dy { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes drift { to { --dy: -26px; } }
+.hero .orb[data-depth] { translate: var(--px, 0px) calc(var(--py, 0px) + var(--dy)); }
+</style>
+<script>
+(() => {
+  if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const hero = document.querySelector(".hero");
+  if (!hero) return;
+  // profundidade: quanto maior, mais o objeto anda; negativo vai contra o mouse
+  const depth = { ".orb.c": 60, ".orb.p": -45, ".orb.s": 80, ".hero .label": 8, ".hero-logo": 18, ".hero .lead": 6, ".reel": -26 };
+  const items = [];
+  Object.entries(depth).forEach(([sel, d]) => hero.querySelectorAll(sel).forEach(el => { el.dataset.depth = d; items.push({ el, d }); }));
+  let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0, visible = true;
+  const tick = () => {
+    cx += (tx - cx) * 0.08; cy += (ty - cy) * 0.08;
+    items.forEach(({ el, d }) => { el.style.setProperty("--px", (cx * d).toFixed(2) + "px"); el.style.setProperty("--py", (cy * d).toFixed(2) + "px"); });
+    raf = Math.abs(tx - cx) + Math.abs(ty - cy) > 0.0005 ? requestAnimationFrame(tick) : 0;
+  };
+  const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
+  addEventListener("mousemove", e => {
+    if (!visible) return;
+    tx = e.clientX / innerWidth - 0.5; ty = e.clientY / innerHeight - 0.5; kick();
+  }, { passive: true });
+  document.addEventListener("mouseleave", () => { tx = ty = 0; kick(); });
+  new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (!visible) { tx = ty = 0; kick(); } }).observe(hero);
+})();
+</script>
+
 </body></html>
